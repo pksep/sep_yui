@@ -80,7 +80,22 @@
         </div>
         <div class="date-time-picker-yui-kit__editors">
           <div role="group" :aria-label="labels.date">
-            <div class="date-time-picker-yui-kit__label">{{ labels.date }}</div>
+            <div
+              class="date-time-picker-yui-kit__label"
+              :class="{ 'date-time-picker-yui-kit__date-heading': props.showTodayButton }"
+            >
+              {{ labels.date }}
+              <Button
+                v-if="canSelectToday"
+                class="date-time-picker-yui-kit__today"
+                :type="ButtonTypeEnum.secondary"
+                :size="SizesEnum.little"
+                :data-testid="`${props.dataTestid}-Today`"
+                @click.stop="selectToday"
+              >
+                {{ labels.today }}
+              </Button>
+            </div>
             <CalendarPanel
               :key="calendarViewKey"
               :date="draft"
@@ -148,15 +163,6 @@
                   : IconNameEnum.time
               "
             />
-          </Button>
-          <Button
-            v-if="canSelectToday"
-            :type="ButtonTypeEnum.secondary"
-            :size="SizesEnum.little"
-            :data-testid="`${props.dataTestid}-Today`"
-            @click.stop="selectToday"
-          >
-            {{ labels.today }}
           </Button>
           <Button
             :type="ButtonTypeEnum.ghost"
@@ -551,6 +557,16 @@ watch(
   margin-bottom: 16px;
   font-size: 16px;
   line-height: 1.4;
+}
+
+.date-time-picker-yui-kit__date-heading {
+  position: relative;
+  justify-content: center;
+}
+
+.date-time-picker-yui-kit__today {
+  position: absolute;
+  inset-inline-end: 0;
 }
 
 .date-time-picker-yui-kit__time-editor {
