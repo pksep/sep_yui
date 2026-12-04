@@ -82,7 +82,9 @@
           <div role="group" :aria-label="labels.date">
             <div
               class="date-time-picker-yui-kit__label"
-              :class="{ 'date-time-picker-yui-kit__date-heading': props.showTodayButton }"
+              :class="{
+                'date-time-picker-yui-kit__date-heading': props.showTodayButton
+              }"
             >
               {{ labels.date }}
               <Button
