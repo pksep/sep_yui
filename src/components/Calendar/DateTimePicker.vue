@@ -80,8 +80,21 @@
         </div>
         <div class="date-time-picker-yui-kit__editors">
           <div role="group" :aria-label="labels.date">
-            <div class="date-time-picker-yui-kit__label">{{ labels.date }}</div>
+            <div class="date-time-picker-yui-kit__label">
+              {{ labels.date }}
+              <Button
+                v-if="canSelectToday"
+                class="date-time-picker-yui-kit__today"
+                :type="ButtonTypeEnum.secondary"
+                :size="SizesEnum.little"
+                :data-testid="`${props.dataTestid}-Today`"
+                @click.stop="selectToday"
+              >
+                {{ labels.today }}
+              </Button>
+            </div>
             <CalendarPanel
+              :key="calendarViewKey"
               :date="draft"
               :start-date="props.startDate"
               :end-date="props.endDate"
@@ -180,6 +193,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, useId, watch } from 'vue';
+import { useNow } from '@vueuse/core';
 import Badges from '../Badges/Badges.vue';
 import Button from '../Button/Button.vue';
 import { ButtonTypeEnum } from '../Button/enum/enum';
@@ -206,6 +220,7 @@ const emits = defineEmits<{
 const date = defineModel<Date | string | null>();
 const isActive = ref(false);
 const draft = ref<Date | null>(null);
+const calendarViewKey = ref(0);
 const panel = ref<HTMLElement | null>(null);
 const dateTrigger = ref<HTMLButtonElement | null>(null);
 const timeTrigger = ref<HTMLButtonElement | null>(null);
@@ -245,6 +260,7 @@ const labels = computed(() =>
         clear: 'Очистить дату и время',
         clock: 'Показать циферблат',
         keyboard: 'Ввести время с клавиатуры',
+        today: 'Сегодня',
         cancel: 'Отменить',
         reset: 'Сбросить',
         save: 'Сохранить'
@@ -257,6 +273,7 @@ const labels = computed(() =>
         clear: 'Clear date and time',
         clock: 'Show clock',
         keyboard: 'Enter time with keyboard',
+        today: 'Today',
         cancel: 'Cancel',
         reset: 'Reset',
         save: 'Save'
@@ -275,6 +292,32 @@ const resultDate = computed<Date | null>(() => {
 
 const dayValue = (value: Date): number =>
   new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+
+const { now, resume, pause } = useNow({
+  controls: true,
+  interval: 1000
+});
+
+// Учитываем смену суток, пока открыт редактор с быстрым выбором даты.
+watch(
+  () => isActive.value && props.showTodayButton,
+  open => {
+    if (open) {
+      now.value = new Date();
+      resume();
+    } else {
+      pause();
+    }
+  },
+  { immediate: true }
+);
+
+const canSelectToday = computed<boolean>(
+  () =>
+    !!props.showTodayButton &&
+    !!draft.value &&
+    dayValue(draft.value) !== dayValue(now.value)
+);
 
 const isInvalidDate = computed(
   () =>
@@ -295,6 +338,13 @@ const handleCalendarChange = (value: Date): void => {
 
   // Меняем только черновик: прибавки применяются при подтверждении.
   draft.value = selectedDate;
+};
+
+/** Выбирает текущий день и открывает его месяц после просмотра других месяцев. */
+const selectToday = (): void => {
+  handleCalendarChange(new Date());
+  calendarViewKey.value++;
+  panel.value?.focus({ preventScroll: true });
 };
 
 /** Хранит дробные часы отдельно от выбранной исходной даты. */
@@ -504,6 +554,10 @@ watch(
   margin-bottom: 16px;
   font-size: 16px;
   line-height: 1.4;
+}
+
+.date-time-picker-yui-kit__today {
+  margin-inline-start: auto;
 }
 
 .date-time-picker-yui-kit__time-editor {
