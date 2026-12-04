@@ -44,6 +44,9 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     isSelectTime: {
         type: import('vue').PropType<boolean>;
     };
+    showTodayButton: {
+        type: import('vue').PropType<boolean>;
+    };
 }>, {
     clear: () => void;
 }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
@@ -90,6 +93,9 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         type: import('vue').PropType<number | null>;
     };
     isSelectTime: {
+        type: import('vue').PropType<boolean>;
+    };
+    showTodayButton: {
         type: import('vue').PropType<boolean>;
     };
 }>> & Readonly<{

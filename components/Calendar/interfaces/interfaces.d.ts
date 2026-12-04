@@ -24,6 +24,8 @@ export interface IDatePickerProps extends IDatePickerBaseProps {
     startDate?: Date | null;
     endDate?: Date | null;
     isSelectTime?: boolean;
+    /** Быстрый выбор сегодняшнего дня в редакторе даты и времени. */
+    showTodayButton?: boolean;
 }
 export type DateTimePickerUnit = 'hours' | 'minutes';
 export interface IDateTimePickerAddition {
