@@ -36,7 +36,30 @@ export const OneItem = CalendarTemplate.bind({});
 export const OneItemWithTitle = CalendarTemplate.bind({});
 OneItemWithTitle.args = {
   title: 'Установка начала работ',
-  isSelectTime: true
+  isSelectTime: true,
+  showTodayButton: true,
+  setDate: new Date(2024, 6, 4, 11, 12),
+  onChange: fn()
+};
+OneItemWithTitle.play = async ({ canvasElement, args }): Promise<void> => {
+  const canvas = within(canvasElement);
+  const page = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getByTestId(
+    'Calendar-DataPicker-Choose-HeaderBtn-Trigger'
+  );
+  const initialDate = trigger.textContent;
+
+  await userEvent.click(trigger);
+  const panel = within(
+    await page.findByRole('dialog', { name: 'Установка начала работ' })
+  );
+  await userEvent.click(panel.getByRole('button', { name: 'Сегодня' }));
+
+  await expect(panel.queryByRole('button', { name: 'Сегодня' })).toBeNull();
+  await expect(panel.getByRole('button', { name: 'Сохранить' })).toBeVisible();
+  await expect(args.onChange).not.toHaveBeenCalled();
+  await userEvent.click(panel.getByRole('button', { name: 'Отменить' }));
+  await expect(trigger.textContent).toBe(initialDate);
 };
 
 export const DateAndTimeWithConfirmation = CalendarTemplate.bind({});

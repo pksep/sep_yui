@@ -23,6 +23,7 @@
     :locale="props.locale"
     :is-small="props.isSmall"
     :initial-additional-hours="props.initialAdditionalHours"
+    :show-today-button="props.showTodayButton"
     :data-testid="`${props.dataTestid}-DataPicker`"
     @click="emits('click')"
     @change="changeValues"
