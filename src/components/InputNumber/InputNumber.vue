@@ -28,6 +28,7 @@
       @input="handleInput"
       @keydown="handleKeyDown"
       class="input-yui-kit__input"
+      :placeholder="props.hoursMinutesFormat ? 'чч:мм' : undefined"
       :required="props.required"
       :data-testid="`${props.dataTestid}-Input`"
       type="text"
@@ -40,7 +41,7 @@
         class="input-yui-kit__button-up"
         :data-testid="`${props.dataTestid}-UpButton`"
         @mousedown.prevent="upValue"
-        :disabled="+state.inputElement >= props.max"
+        :disabled="numericValue >= props.max"
       >
         <Icon
           :name="IconNameEnum.chevronDown"
@@ -51,7 +52,7 @@
         class="input-yui-kit__button-down"
         :data-testid="`${props.dataTestid}-DownButton`"
         @mousedown.prevent="downValue"
-        :disabled="+state.inputElement <= props.min"
+        :disabled="numericValue <= props.min"
       >
         <Icon
           :name="IconNameEnum.chevronDown"
@@ -63,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, watch, ref, onMounted } from 'vue';
+import { computed, reactive, watch, ref, onMounted } from 'vue';
 import Icon from '../Icon/Icon.vue';
 import { IconNameEnum } from '@/components/Icon/enum/enum.ts';
 import { SizesEnum } from '@/common/sizes.ts';
@@ -89,18 +90,62 @@ const props = withDefaults(defineProps<IInputNumberProps>(), {
   dataTestid: 'InputNumber',
   isInteger: false,
   zeroPad: false,
+  hoursMinutesFormat: false,
   modelModifiers: () => ({}) // not delete
 });
 
 const state = reactive<IState>({
   isPressed: false,
-  inputElement: props.modelValue || (props.min > 0 ? props.min : 0),
-  prevValue: ''
+  inputElement: props.hoursMinutesFormat
+    ? formatDurationHours(props.modelValue)
+    : props.modelValue || (props.min > 0 ? props.min : 0),
+  prevValue: props.hoursMinutesFormat
+    ? formatDurationHours(props.modelValue)
+    : ''
 });
 
 const validPattern = /^-?\d{0,10}(\.\d{0,7})?$/;
 
 const inputNumberRef = ref<HTMLInputElement | null>(null);
+
+/** Форматирует дробные часы без ограничения длительности одними сутками. */
+function formatDurationHours(value: number): string {
+  // Общая сумма минут округляется один раз до выделения часов и остатка.
+  const minutes = Math.round(Math.abs(value) * 60);
+  const sign = value < 0 && minutes > 0 ? '-' : '';
+
+  return `${sign}${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** Преобразует черновик чч:мм в прежнюю числовую модель часов. */
+function parseDurationHours(value: string): number {
+  // Разрешаем незавершённый ввод знака, часов и минут до потери фокуса.
+  const match = /^(-?)(\d*)(?::(\d{0,2}))?$/.exec(value);
+
+  if (!match) return NaN;
+
+  return (match[1] ? -1 : 1) * (Number(match[2]) + Number(match[3] || 0) / 60);
+}
+
+/** Значение стрелок и границ всегда сравнивается в часах, а не по тексту. */
+const numericValue = computed<number>(() =>
+  props.hoursMinutesFormat
+    ? parseDurationHours(String(state.inputElement))
+    : Number(state.inputElement)
+);
+
+/** Нормализует текст длительности, сохраняя прежние пределы числовой модели. */
+const setDurationHours = (hours: number, emitValue = true): void => {
+  // Даже при вводе 01:90 итог остаётся корректным временем 02:30.
+  const value = Math.min(
+    props.max,
+    Math.max(props.min, Number.isFinite(hours) ? hours : 0)
+  );
+  state.inputElement = formatDurationHours(value);
+  state.prevValue = state.inputElement;
+
+  if (emitValue) emits('update:modelValue', value);
+};
 
 /**
  * Добавляет ведущие нули, если zeroPad = true
@@ -123,6 +168,13 @@ watch(
 );
 
 watch([() => props.min, () => props.max], () => {
+  // Новые границы применяются к часам, не к строке с двоеточием.
+  if (props.hoursMinutesFormat) {
+    setDurationHours(numericValue.value);
+
+    return;
+  }
+
   checkAndSetMaxValue();
   checkAndSetMinValue();
 });
@@ -130,6 +182,15 @@ watch([() => props.min, () => props.max], () => {
 watch(
   () => props.modelValue,
   (newValue, oldValue) => {
+    // Собственный update не перезаписывает незавершённый ввод минут.
+    if (props.hoursMinutesFormat) {
+      if (!state.isPressed || numericValue.value !== Number(newValue)) {
+        state.inputElement = formatDurationHours(Number(newValue));
+      }
+
+      return;
+    }
+
     state.inputElement =
       props.zeroPad && (!state.isPressed || Number(oldValue) === 0)
         ? formatWithZeroPad(newValue)
@@ -139,6 +200,42 @@ watch(
 
 const handleInput = (e: Event): void => {
   let newValue = (e.target as HTMLInputElement).value;
+  // Длительность принимает часы и минуты, сохраняя числовой контракт компонента.
+  if (props.hoursMinutesFormat) {
+    const input = e.target as HTMLInputElement;
+    const hours = parseDurationHours(newValue);
+
+    if (!Number.isFinite(hours)) {
+      state.inputElement = state.prevValue;
+      (e.target as HTMLInputElement).value = String(state.inputElement);
+
+      return;
+    }
+
+    if (hours < props.min || hours > props.max || /:\d{2}$/.test(newValue)) {
+      const start = input.selectionStart ?? newValue.length;
+      const end = input.selectionEnd ?? start;
+      setDurationHours(hours);
+
+      // Ведущий ноль не переносит курсор в конец при редактировании часов.
+      const formatted = String(state.inputElement);
+      const shift = newValue.includes(':')
+        ? formatted.indexOf(':') - newValue.indexOf(':')
+        : 0;
+      input.value = formatted;
+      input.setSelectionRange(
+        Math.max(0, start + shift),
+        Math.max(0, end + shift)
+      );
+    } else {
+      state.inputElement = newValue;
+      state.prevValue = newValue;
+      emits('update:modelValue', hours);
+    }
+
+    return;
+  }
+
   if (!(props.zeroPad && newValue === '00')) {
     newValue = getFormateValue(newValue);
   }
@@ -251,6 +348,15 @@ const checkAndSetMaxValue = (): void => {
 
 const handleKeyDown = (e: KeyboardEvent): void => {
   state.prevValue = state.inputElement;
+  // Enter приводит черновик к чч:мм до обработчика сохранения родителя.
+  if (props.hoursMinutesFormat && e.key === 'Enter') {
+    setDurationHours(numericValue.value);
+  }
+
+  if (props.hoursMinutesFormat && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
+    e.preventDefault();
+  }
+
   if (e.key === 'ArrowUp') {
     upValue();
   }
@@ -266,6 +372,14 @@ const handleFocus = (event: FocusEvent): void => {
 };
 
 const handleBlur = (): void => {
+  // Неполные часы и минуты получают ведущие нули при завершении ввода.
+  if (props.hoursMinutesFormat) {
+    setDurationHours(numericValue.value);
+    state.isPressed = false;
+
+    return;
+  }
+
   if (
     state.inputElement === '' ||
     state.inputElement === null ||
@@ -293,6 +407,14 @@ const handleBlur = (): void => {
 };
 
 const upValue = (): void => {
+  // В режиме чч:мм меняем целые минуты, исключая накопление дробной погрешности.
+  if (props.hoursMinutesFormat) {
+    setDurationHours((Math.round(numericValue.value * 60) + 1) / 60);
+    inputNumberRef.value?.focus();
+
+    return;
+  }
+
   if (+state.inputElement + 1 < props.max) {
     state.inputElement = +state.inputElement + 1;
   } else if (props.max !== Infinity) {
@@ -311,6 +433,14 @@ const upValue = (): void => {
 };
 
 const downValue = (): void => {
+  // Уменьшаем смещение на минуту, сохраняя знак и прежний нижний предел.
+  if (props.hoursMinutesFormat) {
+    setDurationHours((Math.round(numericValue.value * 60) - 1) / 60);
+    inputNumberRef.value?.focus();
+
+    return;
+  }
+
   if (+state.inputElement - 1 > props.min) {
     state.inputElement = +state.inputElement - 1;
   } else if (props.min !== -Infinity) {
@@ -324,6 +454,14 @@ const downValue = (): void => {
 };
 
 onMounted(() => {
+  // Начальное значение отображается без изменения модели и событий открытия.
+  if (props.hoursMinutesFormat) {
+    const hours = Number(props.modelValue);
+    setDurationHours(hours, hours < props.min || hours > props.max);
+
+    return;
+  }
+
   checkAndSetMaxValue();
   checkAndSetMinValue();
 });

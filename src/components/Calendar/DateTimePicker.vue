@@ -116,6 +116,7 @@
                   :id="`${editorId}-additional-time`"
                   class="date-time-picker-yui-kit__addition-input"
                   input-message=""
+                  hours-minutes-format
                   :disabled="props.disabled"
                   :max="8760"
                   :min="-8760"
@@ -240,7 +241,7 @@ const labels = computed(() =>
         period: 'Выбор даты и времени',
         date: 'Установка даты',
         time: 'Установка времени',
-        addTime: 'Смещение времени в часах',
+        addTime: 'Смещение времени в формате чч:мм',
         clear: 'Очистить дату и время',
         clock: 'Показать циферблат',
         keyboard: 'Ввести время с клавиатуры',
@@ -252,7 +253,7 @@ const labels = computed(() =>
         period: 'Select date and time',
         date: 'Set date',
         time: 'Set time',
-        addTime: 'Time offset in hours',
+        addTime: 'Time offset in hh:mm format',
         clear: 'Clear date and time',
         clock: 'Show clock',
         keyboard: 'Enter time with keyboard',

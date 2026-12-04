@@ -134,11 +134,11 @@ DateAndTimeWithAddition.play = async ({
     page.queryByTestId('Calendar-DataPicker-Choose-Add-time')
   ).not.toBeInTheDocument();
   const duration = page.getByRole('textbox', {
-    name: 'Смещение времени в часах'
+    name: 'Смещение времени в формате чч:мм'
   });
-  await expect(duration).toHaveValue('0');
+  await expect(duration).toHaveValue('00:00');
   await userEvent.clear(duration);
-  await userEvent.type(duration, '1,50');
+  await userEvent.type(duration, '01:30');
   await expect(page.getByRole('textbox', { name: 'Часы' })).toHaveValue('23');
   await expect(args.onChange).not.toHaveBeenCalled();
   await userEvent.keyboard('{Enter}');
@@ -149,11 +149,11 @@ DateAndTimeWithAddition.play = async ({
   // При повторном открытии поле остаётся видимым и начинается с нуля.
   await userEvent.click(trigger);
   const reopenedDuration = page.getByRole('textbox', {
-    name: 'Смещение времени в часах'
+    name: 'Смещение времени в формате чч:мм'
   });
-  await expect(reopenedDuration).toHaveValue('0');
+  await expect(reopenedDuration).toHaveValue('00:00');
   await userEvent.clear(reopenedDuration);
-  await userEvent.type(reopenedDuration, '-1,50');
+  await userEvent.type(reopenedDuration, '-01:30');
   await userEvent.keyboard('{Enter}');
   await expect(args.onChange).toHaveBeenLastCalledWith(
     new Date(2024, 6, 4, 23, 45)
@@ -161,9 +161,12 @@ DateAndTimeWithAddition.play = async ({
 
   // Отмена отбрасывает отрицательное смещение без изменения даты.
   await userEvent.click(trigger);
+  await userEvent.clear(
+    page.getByRole('textbox', { name: 'Смещение времени в формате чч:мм' })
+  );
   await userEvent.type(
-    page.getByRole('textbox', { name: 'Смещение времени в часах' }),
-    '-2,25'
+    page.getByRole('textbox', { name: 'Смещение времени в формате чч:мм' }),
+    '-02:15'
   );
   await userEvent.click(page.getByRole('button', { name: 'Отменить' }));
   await expect(args.onChange).toHaveBeenCalledTimes(2);
@@ -171,8 +174,8 @@ DateAndTimeWithAddition.play = async ({
   await userEvent.click(trigger);
   await userEvent.click(page.getByRole('button', { name: 'Сбросить' }));
   await expect(
-    page.getByRole('textbox', { name: 'Смещение времени в часах' })
-  ).toHaveValue('0');
+    page.getByRole('textbox', { name: 'Смещение времени в формате чч:мм' })
+  ).toHaveValue('00:00');
   await userEvent.click(page.getByRole('button', { name: 'Сохранить' }));
   await expect(args.onChange).toHaveBeenLastCalledWith(null);
 };
@@ -195,21 +198,23 @@ DateAndTimeWithInitialAddition.play = async ({
 
   // Переданное смещение видно сразу и не сохраняет дату до подтверждения.
   await userEvent.click(trigger);
-  const input = page.getByRole('textbox', { name: 'Смещение времени в часах' });
-  await expect(input).toHaveValue('1.5');
+  const input = page.getByRole('textbox', {
+    name: 'Смещение времени в формате чч:мм'
+  });
+  await expect(input).toHaveValue('01:30');
   await expect(args.onChange).not.toHaveBeenCalled();
   await userEvent.clear(input);
-  await userEvent.type(input, '2,25');
+  await userEvent.type(input, '02:15');
   await userEvent.click(trigger);
-  await expect(input).toHaveValue('2.25');
+  await expect(input).toHaveValue('02:15');
   await userEvent.click(page.getByRole('button', { name: 'Отменить' }));
   await expect(args.onChange).not.toHaveBeenCalled();
 
   // После отмены новое открытие снова использует предложение родителя.
   await userEvent.click(trigger);
   await expect(
-    page.getByRole('textbox', { name: 'Смещение времени в часах' })
-  ).toHaveValue('1.5');
+    page.getByRole('textbox', { name: 'Смещение времени в формате чч:мм' })
+  ).toHaveValue('01:30');
   await userEvent.click(page.getByRole('button', { name: 'Сохранить' }));
   await expect(args.onChange).toHaveBeenLastCalledWith(
     new Date(2024, 6, 5, 1, 15)
@@ -236,8 +241,8 @@ DateAndTimeWithZeroInitialAddition.play = async ({
     canvas.getByTestId('Calendar-DataPicker-Choose-Time-Trigger')
   );
   await expect(
-    page.getByRole('textbox', { name: 'Смещение времени в часах' })
-  ).toHaveValue('0');
+    page.getByRole('textbox', { name: 'Смещение времени в формате чч:мм' })
+  ).toHaveValue('00:00');
   await userEvent.click(page.getByRole('button', { name: 'Сохранить' }));
   await expect(args.onChange).toHaveBeenLastCalledWith(
     new Date(2024, 6, 4, 10, 18)
@@ -260,17 +265,17 @@ DateAndTimeAdditionLimits.play = async ({ canvasElement, args }) => {
     canvas.getByTestId('Calendar-DataPicker-Choose-Time-Trigger')
   );
   const duration = page.getByRole('textbox', {
-    name: 'Смещение времени в часах'
+    name: 'Смещение времени в формате чч:мм'
   });
   await userEvent.clear(duration);
-  await userEvent.type(duration, '1,50');
+  await userEvent.type(duration, '01:30');
   await expect(page.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
   await userEvent.keyboard('{Enter}');
   await expect(args.onChange).not.toHaveBeenCalled();
 
-  // 0,23 часа округляются до 14 минут и остаются в пределах выбранного дня.
+  // Смещение 00:14 остаётся в пределах выбранного дня.
   await userEvent.clear(duration);
-  await userEvent.type(duration, '0,23');
+  await userEvent.type(duration, '00:14');
   await expect(page.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
   await userEvent.keyboard('{Enter}');
   await expect(args.onChange).toHaveBeenLastCalledWith(
@@ -292,9 +297,11 @@ DateAndTimeWithAdditionEnglish.play = async ({ canvasElement, args }) => {
   await userEvent.click(
     canvas.getByTestId('Calendar-DataPicker-Choose-Time-Trigger')
   );
-  const duration = page.getByRole('textbox', { name: 'Time offset in hours' });
+  const duration = page.getByRole('textbox', {
+    name: 'Time offset in hh:mm format'
+  });
   await userEvent.clear(duration);
-  await userEvent.type(duration, '2.50');
+  await userEvent.type(duration, '02:30');
   await userEvent.keyboard('{Enter}');
   await expect(args.onChange).toHaveBeenLastCalledWith(
     new Date(2024, 6, 4, 12, 48)
