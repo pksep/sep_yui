@@ -80,12 +80,7 @@
         </div>
         <div class="date-time-picker-yui-kit__editors">
           <div role="group" :aria-label="labels.date">
-            <div
-              class="date-time-picker-yui-kit__label"
-              :class="{
-                'date-time-picker-yui-kit__date-heading': props.showTodayButton
-              }"
-            >
+            <div class="date-time-picker-yui-kit__label">
               {{ labels.date }}
               <Button
                 v-if="canSelectToday"
@@ -561,14 +556,8 @@ watch(
   line-height: 1.4;
 }
 
-.date-time-picker-yui-kit__date-heading {
-  position: relative;
-  justify-content: center;
-}
-
 .date-time-picker-yui-kit__today {
-  position: absolute;
-  inset-inline-end: 0;
+  margin-inline-start: auto;
 }
 
 .date-time-picker-yui-kit__time-editor {
