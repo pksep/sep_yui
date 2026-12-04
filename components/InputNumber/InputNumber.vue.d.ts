@@ -9,6 +9,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     dataTestid: string;
     isInteger: boolean;
     zeroPad: boolean;
+    hoursMinutesFormat: boolean;
     modelModifiers: () => {};
 }>>, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
     "update:modelValue": (value: string | number) => void;
@@ -21,6 +22,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     dataTestid: string;
     isInteger: boolean;
     zeroPad: boolean;
+    hoursMinutesFormat: boolean;
     modelModifiers: () => {};
 }>>> & Readonly<{
     "onUpdate:modelValue"?: ((value: string | number) => any) | undefined;
@@ -33,6 +35,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     isInteger: boolean;
     min: number;
     zeroPad: boolean;
+    hoursMinutesFormat: boolean;
     modelModifiers: object;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
 export default _default;
