@@ -51,7 +51,7 @@
 <script setup lang="ts">
 import Icon from './../Icon/Icon.vue';
 import { ButtonTypeEnum } from '../Button/enum/enum';
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
 import { IconNameEnum } from '../Icon/enum/enum';
 import { useEventListener } from '@vueuse/core';
 import {
@@ -75,11 +75,40 @@ const emits = defineEmits<{
 }>();
 
 const popover = ref<HTMLDivElement | null>(null);
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+let isUnmounted = false;
 
-useEventListener(popover, 'toggle', () => {
-  if (props.timeout > 0) {
-    setTimeout(() => popover.value?.hidePopover(), props.timeout * 1000);
+/** Отменяет скрытие от предыдущего открытия или удаляемого компонента. */
+const clearHideTimer = (): void => {
+  if (hideTimer !== undefined) {
+    clearTimeout(hideTimer);
+    hideTimer = undefined;
   }
+};
+
+const stopToggleListener = useEventListener(popover, 'toggle', () => {
+  clearHideTimer();
+
+  const element = popover.value;
+
+  // Закрытие не должно создавать таймер для следующего открытия.
+  if (
+    isUnmounted ||
+    !element?.isConnected ||
+    !element.matches(':popover-open') ||
+    props.timeout <= 0
+  ) {
+    return;
+  }
+
+  hideTimer = setTimeout(() => {
+    hideTimer = undefined;
+
+    // Элемент могли отсоединить от страницы до завершения таймера.
+    if (!isUnmounted && element.isConnected) {
+      element.hidePopover();
+    }
+  }, props.timeout * 1000);
 });
 
 const hide = (): string => {
@@ -87,8 +116,13 @@ const hide = (): string => {
   return 'hide';
 };
 
+/** Показывает уведомление только у живого компонента, подключённого к DOM. */
 const showPopover = (): void => {
-  popover.value?.showPopover();
+  const element = popover.value;
+
+  if (!isUnmounted && element?.isConnected) {
+    element.showPopover();
+  }
 };
 
 const state = reactive({
@@ -101,8 +135,14 @@ const state = reactive({
 
 onMounted(() => {
   if (props.showPopover) {
-    popover.value?.showPopover();
+    showPopover();
   }
+});
+
+onBeforeUnmount(() => {
+  isUnmounted = true;
+  stopToggleListener();
+  clearHideTimer();
 });
 
 defineExpose({

@@ -10,6 +10,8 @@ export interface IInputNumberProps extends IDataTestIdProp {
   max?: number;
   size?: SizesEnum.small | SizesEnum.medium;
   zeroPad?: boolean;
+  /** Показывает и принимает чч:мм, сохраняя числовую модель в дробных часах. */
+  hoursMinutesFormat?: boolean;
   modelModifiers?: object;
 }
 
