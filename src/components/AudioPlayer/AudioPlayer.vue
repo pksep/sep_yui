@@ -30,24 +30,45 @@
       />
     </button>
     <div class="yui-audio-player__timeline">
-      <input
-        class="yui-audio-player__seek"
-        type="range"
-        min="0"
-        :max="duration || 1"
-        :value="position"
-        :style="{ '--audio-progress': progress }"
-        step="0.1"
-        :disabled="!duration || failed"
-        aria-label="Позиция воспроизведения"
-        :aria-valuetext="`${formatTime(position)} из ${formatTime(duration)}`"
-        @input="seek"
-      />
+      <div class="yui-audio-player__waveform">
+        <div class="yui-audio-player__bars" aria-hidden="true">
+          <span
+            v-for="(sample, index) in bars"
+            :key="index"
+            :class="{
+              'is-played':
+                duration > 0 && index < (position / duration) * bars.length
+            }"
+            :style="{ height: `${sample * 100}%` }"
+          />
+        </div>
+        <input
+          class="yui-audio-player__seek"
+          type="range"
+          min="0"
+          :max="duration || 1"
+          :value="position"
+          step="0.1"
+          :disabled="!duration || failed"
+          aria-label="Позиция воспроизведения"
+          :aria-valuetext="`${formatTime(position)} из ${formatTime(duration)}`"
+          @input="seek"
+        />
+      </div>
       <div class="yui-audio-player__time">
         <span>{{ formatTime(position) }}</span>
         <span>{{ formatTime(duration) }}</span>
       </div>
     </div>
+    <button
+      type="button"
+      class="yui-audio-player__speed"
+      :disabled="!props.src || failed"
+      :aria-label="`Скорость воспроизведения ${speed}×`"
+      @click="changeSpeed"
+    >
+      {{ speed }}×
+    </button>
     <p v-if="failed" class="yui-audio-player__error" role="status">
       Не удалось воспроизвести запись
     </p>
@@ -58,7 +79,11 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 const props = withDefaults(
-  defineProps<{ src?: string; dataTestid?: string }>(),
+  defineProps<{
+    src?: string;
+    waveform?: readonly number[];
+    dataTestid?: string;
+  }>(),
   { dataTestid: 'AudioPlayer' }
 );
 const emit = defineEmits<{ error: [] }>();
@@ -67,9 +92,20 @@ const playing = ref(false);
 const failed = ref(false);
 const position = ref(0);
 const duration = ref(0);
-const progress = computed(
-  () =>
-    `${duration.value ? Math.min(position.value / duration.value, 1) * 100 : 0}%`
+const rates = [1, 1.5, 2] as const;
+const speedIndex = ref(0);
+const speed = computed(() => rates[speedIndex.value]);
+const fallbackWaveform = Array.from(
+  { length: 42 },
+  (_, index) =>
+    0.18 + Math.abs(Math.sin(index * 2.4) * Math.sin(index * 0.81)) * 0.78
+);
+const bars = computed(() =>
+  props.waveform?.length
+    ? props.waveform
+        .slice(0, 80)
+        .map(sample => Math.min(1, Math.max(0.13, sample)))
+    : fallbackWaveform
 );
 
 onBeforeUnmount(() => audio.value?.pause());
@@ -97,6 +133,13 @@ function updateTime(): void {
   if (!element) return;
   position.value = element.currentTime;
   duration.value = Number.isFinite(element.duration) ? element.duration : 0;
+  if (element.playbackRate !== speed.value) element.playbackRate = speed.value;
+}
+
+/** Переключает скорость записи между 1×, 1,5× и 2×. */
+function changeSpeed(): void {
+  speedIndex.value = (speedIndex.value + 1) % rates.length;
+  if (audio.value) audio.value.playbackRate = speed.value;
 }
 
 /** Перематывает запись на выбранную позицию. */
@@ -147,7 +190,7 @@ function onError(): void {
 <style scoped lang="scss">
 .yui-audio-player {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 44px minmax(0, 1fr) 42px;
   align-items: center;
   gap: 8px 12px;
   width: 100%;
@@ -204,56 +247,65 @@ function onError(): void {
     }
   }
 
+  &__waveform {
+    position: relative;
+    height: 28px;
+    border-radius: 4px;
+    &:focus-within {
+      outline: 2px solid var(--text-link);
+      outline-offset: 3px;
+    }
+  }
+
+  &__bars {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    gap: clamp(1px, 0.45vw, 3px);
+    span {
+      flex: 1;
+      border-radius: 4px;
+      background: var(--text-secondary);
+      opacity: 0.42;
+      &.is-played {
+        opacity: 1;
+        background: var(--text-link);
+      }
+    }
+  }
+
   &__seek {
-    appearance: none;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: 22px;
+    height: 100%;
     margin: 0;
-    background: transparent;
+    opacity: 0;
     cursor: pointer;
-
-    &::-webkit-slider-runnable-track {
-      height: 4px;
-      border-radius: 2px;
-      background: linear-gradient(
-        to right,
-        var(--text-link) var(--audio-progress),
-        var(--border-table) var(--audio-progress)
-      );
-    }
-
-    &::-webkit-slider-thumb {
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      margin-top: -5px;
-      border-radius: 50%;
-      background: var(--text-link);
-    }
-
-    &::-moz-range-track {
-      height: 4px;
-      border-radius: 2px;
-      background: var(--border-table);
-    }
-
-    &::-moz-range-progress {
-      height: 4px;
-      border-radius: 2px;
-      background: var(--text-link);
-    }
-
-    &::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
-      border: 0;
-      border-radius: 50%;
-      background: var(--text-link);
-    }
-
     &:disabled {
       cursor: default;
-      opacity: 0.45;
+    }
+  }
+
+  &__speed {
+    min-width: 42px;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: var(--surface-brand);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--text-link);
+      outline-offset: 3px;
     }
   }
 
