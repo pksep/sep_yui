@@ -8,7 +8,10 @@
       @durationchange="updateTime"
       @timeupdate="updateTime"
       @play="playing = true"
-      @pause="playing = false"
+      @playing="drawPlayback"
+      @waiting="stopDrawing"
+      @seeked="updateTime"
+      @pause="onPause"
       @ended="onEnded"
       @error="onError"
     />
@@ -30,15 +33,17 @@
       />
     </button>
     <div class="yui-audio-player__timeline">
-      <div class="yui-audio-player__waveform">
-        <div class="yui-audio-player__bars" aria-hidden="true">
+      <div ref="waveformElement" class="yui-audio-player__waveform">
+        <div
+          v-for="layer in ['remaining', 'played']"
+          :key="layer"
+          class="yui-audio-player__bars"
+          :class="{ 'yui-audio-player__bars--played': layer === 'played' }"
+          aria-hidden="true"
+        >
           <span
             v-for="(sample, index) in bars"
             :key="index"
-            :class="{
-              'is-played':
-                duration > 0 && index < (position / duration) * bars.length
-            }"
             :style="{ height: `${sample * 100}%` }"
           />
         </div>
@@ -88,6 +93,8 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ error: [] }>();
 const audio = ref<HTMLAudioElement>();
+const waveformElement = ref<HTMLElement>();
+let playbackFrame = 0;
 const playing = ref(false);
 const failed = ref(false);
 const position = ref(0);
@@ -108,16 +115,21 @@ const bars = computed(() =>
     : fallbackWaveform
 );
 
-onBeforeUnmount(() => audio.value?.pause());
+onBeforeUnmount(() => {
+  stopDrawing();
+  audio.value?.pause();
+});
 
 watch(
   () => props.src,
   () => {
+    stopDrawing();
     audio.value?.pause();
     playing.value = false;
     failed.value = false;
     position.value = 0;
     duration.value = 0;
+    drawProgress(0, 0);
   }
 );
 
@@ -133,7 +145,36 @@ function updateTime(): void {
   if (!element) return;
   position.value = element.currentTime;
   duration.value = Number.isFinite(element.duration) ? element.duration : 0;
+  drawProgress(position.value, duration.value);
   if (element.playbackRate !== speed.value) element.playbackRate = speed.value;
+}
+
+function drawProgress(time: number, length: number): void {
+  const progress = length > 0 ? Math.min(time / length, 1) : 0;
+  waveformElement.value?.style.setProperty('--played-progress', `${progress * 100}%`);
+}
+
+function stopDrawing(): void {
+  cancelAnimationFrame(playbackFrame);
+  playbackFrame = 0;
+}
+
+/** Обновляет только заливку волны. Время и ползунок получают обычные события аудио. */
+function drawPlayback(): void {
+  if (playbackFrame) return;
+  const element = audio.value;
+  if (!element || element.paused || element.ended) return;
+  drawProgress(element.currentTime, duration.value);
+  playbackFrame = requestAnimationFrame(() => {
+    playbackFrame = 0;
+    drawPlayback();
+  });
+}
+
+function onPause(): void {
+  playing.value = false;
+  stopDrawing();
+  updateTime();
 }
 
 /** Переключает скорость записи между 1×, 1,5× и 2×. */
@@ -173,6 +214,7 @@ async function togglePlayback(): Promise<void> {
 
 /** Возвращает запись к началу после прослушивания. */
 function onEnded(): void {
+  stopDrawing();
   if (audio.value) audio.value.currentTime = 0;
   playing.value = false;
   updateTime();
@@ -183,6 +225,7 @@ function onError(): void {
   if (failed.value) return;
   failed.value = true;
   playing.value = false;
+  stopDrawing();
   emit('error');
 }
 </script>
@@ -196,7 +239,7 @@ function onError(): void {
   width: 100%;
   padding: 12px;
   border: 1px solid var(--border-table);
-  border-radius: 12px;
+  border-radius: 16px;
   color: var(--text-primary);
   background: var(--surface-input-primary);
 
@@ -214,6 +257,14 @@ function onError(): void {
     background: var(--text-link);
     color: var(--surface-input-primary);
     cursor: pointer;
+    transition:
+      filter 120ms ease-out,
+      transform 120ms ease-out;
+
+    &:active:not(:disabled) {
+      filter: brightness(0.92);
+      transform: scale(0.94);
+    }
 
     &:disabled {
       background: var(--surface-disabled);
@@ -243,7 +294,8 @@ function onError(): void {
     }
 
     &--pause {
-      border-inline: 5px solid currentColor;
+      border-inline: 4px solid currentColor;
+      border-radius: 2px;
     }
   }
 
@@ -258,19 +310,24 @@ function onError(): void {
   }
 
   &__bars {
+    position: absolute;
+    inset: 3px 0;
     display: flex;
-    height: 100%;
     align-items: center;
-    gap: clamp(1px, 0.45vw, 3px);
+    gap: clamp(1px, 0.35vw, 2.5px);
+    color: var(--text-secondary);
+    opacity: 0.35;
+
+    &--played {
+      color: var(--text-link);
+      opacity: 1;
+      clip-path: inset(0 calc(100% - var(--played-progress, 0%)) 0 0);
+    }
+
     span {
       flex: 1;
-      border-radius: 4px;
-      background: var(--text-secondary);
-      opacity: 0.42;
-      &.is-played {
-        opacity: 1;
-        background: var(--text-link);
-      }
+      border-radius: 999px;
+      background: currentColor;
     }
   }
 
@@ -289,16 +346,22 @@ function onError(): void {
 
   &__speed {
     min-width: 42px;
-    min-height: 36px;
+    min-height: 32px;
     padding: 0;
     border: 0;
-    border-radius: 16px;
+    border-radius: 999px;
     background: var(--surface-brand);
     color: var(--text-primary);
     font: inherit;
     font-size: 13px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
+    transition: filter 120ms ease-out;
+
+    &:active:not(:disabled) {
+      filter: brightness(0.9);
+    }
     &:disabled {
       opacity: 0.5;
       cursor: default;
@@ -322,6 +385,17 @@ function onError(): void {
     grid-column: 1 / -1;
     margin: 0;
     font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-audio-player__toggle,
+  .yui-audio-player__speed {
+    transition: none;
+
+    &:active:not(:disabled) {
+      transform: none;
+    }
   }
 }
 </style>
