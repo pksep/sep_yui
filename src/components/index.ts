@@ -92,8 +92,10 @@ import ChatMessageSurface from './ChatMessage/ChatMessageSurface.vue';
 import ChatMessageMeta from './ChatMessage/ChatMessageMeta.vue';
 import ChatFileDetails from './ChatMessage/ChatFileDetails.vue';
 import ChatFileIcon from './ChatMessage/ChatFileIcon.vue';
+import AudioPlayer from './AudioPlayer/AudioPlayer.vue';
 
 const components = {
+  AudioPlayer,
   UserMultiSelect,
   ChatMessageSurface,
   ChatMessageMeta,
@@ -173,6 +175,7 @@ export default {
 };
 
 export {
+  AudioPlayer,
   Accordion,
   Badges,
   BreadCrumbs,
