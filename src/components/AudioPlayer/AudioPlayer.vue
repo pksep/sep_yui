@@ -151,7 +151,10 @@ function updateTime(): void {
 
 function drawProgress(time: number, length: number): void {
   const progress = length > 0 ? Math.min(time / length, 1) : 0;
-  waveformElement.value?.style.setProperty('--played-progress', `${progress * 100}%`);
+  waveformElement.value?.style.setProperty(
+    '--played-progress',
+    `${progress * 100}%`
+  );
 }
 
 function stopDrawing(): void {
