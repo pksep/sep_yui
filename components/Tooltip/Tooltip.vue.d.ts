@@ -22,8 +22,8 @@ declare const __VLS_component: import('vue').DefineComponent<import('vue').Extra
 }>>> & Readonly<{}>, {
     dataTestid: string;
     type: import('./interface/interface').TTooltipType;
-    size: import('./interface/interface').TTooltipSize;
     position: import('./interface/interface').TTooltipPosition;
+    size: import('./interface/interface').TTooltipSize;
     isShow: boolean;
     isCanShow: boolean;
     hintClass: "";

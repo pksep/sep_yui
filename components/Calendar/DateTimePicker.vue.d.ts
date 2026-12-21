@@ -10,14 +10,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     disabled: {
         type: import('vue').PropType<boolean>;
     };
+    range: {
+        type: import('vue').PropType<import('..').IRangeForDatePicker>;
+    };
     isRange: {
         type: import('vue').PropType<boolean>;
     };
     isSmall: {
         type: import('vue').PropType<boolean>;
-    };
-    range: {
-        type: import('vue').PropType<import('..').IRangeForDatePicker>;
     };
     minDate: {
         type: import('vue').PropType<Date | null>;
@@ -64,14 +64,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     disabled: {
         type: import('vue').PropType<boolean>;
     };
+    range: {
+        type: import('vue').PropType<import('..').IRangeForDatePicker>;
+    };
     isRange: {
         type: import('vue').PropType<boolean>;
     };
     isSmall: {
         type: import('vue').PropType<boolean>;
-    };
-    range: {
-        type: import('vue').PropType<import('..').IRangeForDatePicker>;
     };
     minDate: {
         type: import('vue').PropType<Date | null>;

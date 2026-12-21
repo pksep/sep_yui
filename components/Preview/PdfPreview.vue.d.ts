@@ -11,8 +11,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
 }, string, import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<__VLS_WithDefaults<__VLS_TypePropsToRuntimeProps<IPdfPreviewProps>, {
     resolutionScale: number;
 }>>> & Readonly<{
-    onLoad?: (() => any) | undefined;
     onError?: ((error: unknown) => any) | undefined;
+    onLoad?: (() => any) | undefined;
 }>, {
     resolutionScale: number;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;

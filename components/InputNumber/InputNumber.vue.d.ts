@@ -30,10 +30,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
 }>, {
     dataTestid: string;
     max: number;
+    min: number;
     size: SizesEnum.small | SizesEnum.medium;
     modelValue: number;
     isInteger: boolean;
-    min: number;
     zeroPad: boolean;
     hoursMinutesFormat: boolean;
     modelModifiers: object;
