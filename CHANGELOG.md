@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.376
+
+- Добавлен `AudioPlayer` с волной, перемоткой и скоростями 1×, 1,5× и 2×.
+
+[compare changes](https://github.com/pksep/sep_yui/compare/v0.1.375...v0.1.376)
+
 ## v0.1.375
 
 [compare changes](https://github.com/pksep/sep_yui/compare/v0.1.374...v0.1.375)
