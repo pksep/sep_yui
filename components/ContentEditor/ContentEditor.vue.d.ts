@@ -22,6 +22,9 @@ declare const __VLS_component: import('vue').DefineComponent<import('vue').Extra
     activeAttachFile: {
         type: import('vue').PropType<boolean>;
     };
+    attachmentActions: {
+        type: import('vue').PropType<readonly import('../Popover/interface/interface').IPopoverOption[]>;
+    };
     activeSelectUser: {
         type: import('vue').PropType<boolean>;
     };
@@ -154,6 +157,9 @@ declare const __VLS_component: import('vue').DefineComponent<import('vue').Extra
     };
     activeAttachFile: {
         type: import('vue').PropType<boolean>;
+    };
+    attachmentActions: {
+        type: import('vue').PropType<readonly import('../Popover/interface/interface').IPopoverOption[]>;
     };
     activeSelectUser: {
         type: import('vue').PropType<boolean>;

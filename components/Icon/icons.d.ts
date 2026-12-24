@@ -82,6 +82,7 @@ export declare const writeDowns: IVectorIcon;
 export declare const theComplaint: IVectorIcon;
 export declare const baseOfEquipmentAndInventory: IVectorIcon;
 export declare const usersGroup: IVectorIcon;
+export declare const poll: IVectorIcon;
 export declare const reports: IVectorIcon;
 export declare const editing: IVectorIcon;
 export declare const paperClip: IVectorIcon;
