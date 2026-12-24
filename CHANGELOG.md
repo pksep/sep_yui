@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.377
+
+[compare changes](https://github.com/pksep/sep_yui/compare/v0.1.376...v0.1.377)
+
+### 🚀 Enhancements
+
+- **editor:** Add opt-in attachment actions and poll icon (CHAT-586) ([0cb60596](https://github.com/pksep/sep_yui/commit/0cb60596))
+
+### 🏡 Chore
+
+- **release:** Record published v0.1.376 [skip ci] ([87409d63](https://github.com/pksep/sep_yui/commit/87409d63))
+
 ## v0.1.376
 
 - Добавлен `AudioPlayer` с волной, перемоткой и скоростями 1×, 1,5× и 2×.
