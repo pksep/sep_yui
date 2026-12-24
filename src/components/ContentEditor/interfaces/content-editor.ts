@@ -1,4 +1,5 @@
 import type { IStickerPickerItem } from '../sticker-picker';
+import type { IPopoverOption } from '../../Popover/interface/interface';
 
 export interface IContentEditorSendPayload {
   content?: string;
@@ -33,6 +34,7 @@ export interface IContentEditorProps {
   /** Direct mode emits selected files without the attachment preview dialog. Default: preview. */
   attachmentMode?: 'preview' | 'direct';
   activeAttachFile?: boolean;
+  attachmentActions?: readonly IPopoverOption[];
   activeSelectUser?: boolean;
   activeSend?: boolean;
   disableSendOnEnter?: boolean;

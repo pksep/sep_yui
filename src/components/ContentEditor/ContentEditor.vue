@@ -846,7 +846,8 @@ const desktopAttachOptions = computed(() => [
     value: 'Файл',
     function: () => attachFile(false),
     iconName: IconNameEnum.file
-  }
+  },
+  ...(props.attachmentActions ?? [])
 ]);
 
 const mobileAttachOptions = computed(() => [

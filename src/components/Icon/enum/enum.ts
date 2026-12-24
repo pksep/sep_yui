@@ -60,6 +60,7 @@ export enum IconNameEnum {
   theComplaint = 'the-complaint',
   usersGroup = 'users-group',
   reports = 'reports',
+  poll = 'poll',
   editing = 'editing',
   shadedArrowDown = 'shaded-arrow-down',
   shadedArrowRight = 'shaded-arrow-right',

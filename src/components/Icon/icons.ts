@@ -890,6 +890,14 @@ export const usersGroup: IVectorIcon = {
 `
 };
 
+export const poll: IVectorIcon = {
+  name: 'poll',
+  viewbox: '0 0 24 24',
+  fill: 'none',
+  style: 'line',
+  path: '<path d="M6 20V16M12 20V10M18 20V4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+};
+
 export const reports: IVectorIcon = {
   name: 'reports',
   style: 'line',
